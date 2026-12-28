@@ -1,0 +1,3 @@
+code,full_name,group,phone,email,consent,is_minor,guardian_name
+1001,أحمد محمد علي,قسم المحاسبة,01000000000,ahmed@example.com,نعم,لا,
+2001,سارة خالد,الصف الثالث,,,نعم,نعم,خالد محمود
