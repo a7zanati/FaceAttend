@@ -48,7 +48,23 @@ class FaceEngine:
         rec_buf = np.frombuffer((md / RECOGNIZER_MODEL).read_bytes(), dtype=np.uint8)
         empty = np.empty(0, dtype=np.uint8)
         self.detector = cv2.FaceDetectorYN.create("onnx", det_buf, empty, (320, 320), 0.80, 0.3, 50)
-        self.recognizer = cv2.FaceRecognizerSF.create("onnx", rec_buf, empty)
+        try:
+            self.recognizer = cv2.FaceRecognizerSF.create("onnx", rec_buf, empty)
+        except TypeError:
+            # OpenCV < 4.11 lacks buffer overload for FaceRecognizerSF; fall back to ASCII-safe path.
+            rec_path = md / RECOGNIZER_MODEL
+            if str(rec_path).isascii():
+                self.recognizer = cv2.FaceRecognizerSF.create(str(rec_path), "")
+            else:
+                import shutil
+                import tempfile
+                from pathlib import Path
+                cache_dir = Path(tempfile.gettempdir()) / "FaceAttend_models"
+                cache_dir.mkdir(parents=True, exist_ok=True)
+                tmp_path = cache_dir / RECOGNIZER_MODEL
+                if not tmp_path.exists() or tmp_path.stat().st_size != rec_path.stat().st_size:
+                    shutil.copy2(rec_path, tmp_path)
+                self.recognizer = cv2.FaceRecognizerSF.create(str(tmp_path), "")
 
     def detect(self, frame: np.ndarray) -> list[Face]:
         if frame is None or frame.size == 0:
